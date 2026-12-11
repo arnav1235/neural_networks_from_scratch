@@ -31,13 +31,7 @@ x2 = rng.normal(0.0, 1.0, size=(n_samples, 1))
 
 X = np.hstack([x0, x1, x2])  # shape: (600, 3)
 
-# Nonlinear target with interaction term + measurement noise
-clean_y = (
-    1.8 * np.sin(2.0 * x0)
-    + 0.45 * (x0 ** 2)
-    - 1.2 * np.cos(1.5 * x1)
-    + 0.6 * (x0 * x1)
-)
+clean_y = (1.8 * np.sin(2.0*x0)+ 0.45*(x0 ** 2)-1.2 * np.cos(1.5 * x1)+ 0.6 * (x0*x1))
 noise = rng.normal(0.0, 0.35, size=(n_samples, 1))
 y = clean_y + noise 
 
@@ -98,18 +92,3 @@ print(f"distance summation = {distance_sum}")
 plt.plot(y_test.ravel(),label="required data")
 plt.plot(preds.ravel(),label="predicted data")
 plt.show()
-
-
-
-    
-
-
-
-
-
-
-
-
-
-
-
