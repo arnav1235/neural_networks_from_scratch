@@ -59,32 +59,49 @@ y_train = (y_train_raw - y_mean) / y_std
 y_test = (y_test_raw - y_mean) / y_std
 l1=layer_dense(3,64)
 a1=Activation_tanh()
-l2=layer_dense(64,1)
+l2=layer_dense(64,32)
+a2=Activation_tanh()
+l3=layer_dense(32,1)
+
 #optimization loop-->
 for epoch in range(10000):
     l1.forward(X_train)
     a1.forward(l1.output)
     l2.forward(a1.output)
-    a=l2.output #a will be the final output
-    loss=np.mean((a-y_train)**2)
+    a2.forward(l2.output)
+    l3.forward(a2.output)
+    a=l3.output #a will be the final output here
     dl_da=(2*(a-y_train))/a.size
-    dvalue2=dl_da
+    dvalue3=dl_da
+    l3.backward(dvalue3)
+    dvalue2=l3.dinputs*a2.derivative
     l2.backward(dvalue2)
     dvalue1=l2.dinputs*a1.derivative
     l1.backward(dvalue1)
     l1.optimize()
     l2.optimize()
-#testing
+    l3.optimize()
+
 l1.forward(X_test)
 a1.forward(l1.output)
 l2.forward(a1.output)
-preds=l2.output
-print(preds.ravel())
-print("")
+a2.forward(l2.output)
+l3.forward(a2.output)
+preds=l3.output #a will be the final output here
 print(y_test.ravel())
 print("")
-loss=np.mean((preds.ravel()-y_test.ravel())**2)
-print(f"MSE={loss}")
+print(preds.ravel())
+MSE=np.mean((preds.ravel()-y_test.ravel())**2)
+distance_sum=np.sum(np.abs(preds.ravel()-y_test.ravel()))
+print(f"MSE={MSE}")
+print(f"distance summation error = {distance_sum}")
+plt.plot(y_test.ravel(),label="required data")
+plt.plot(preds.ravel(),label="predicted data")
+plt.show()
+
+
+
+    
 
 
 
