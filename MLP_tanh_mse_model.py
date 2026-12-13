@@ -7,6 +7,7 @@ class MLP_tanh_mse:
     def __init__(self,learning_rate,weight_multiplier,n_epochs):
         class layer_dense:
             def __init__(self,n_inputs,n_neurons):
+                xavier_normalizer=np.sqrt(2/(n_inputs+n_neurons))
                 self.weights=np.random.randn(n_inputs,n_neurons) * weight_multiplier
                 self.biases=np.zeros((1, n_neurons))
             def forward(self,inputs):
@@ -76,7 +77,10 @@ class MLP_tanh_mse:
         preds_scaled=self.l3.output 
         preds=preds_scaled*self.y_std+self.y_mean
         return preds
-model=MLP_tanh_mse(learning_rate=0.17,weight_multiplier=0.1,n_epochs=10000)
+model=MLP_tanh_mse(learning_rate=0.05,weight_multiplier=0.18,n_epochs=10000)
+# an example training and testing data is being used here to see how my model works
+# you can manually tune the learning rate and weight multiplier according to your data for getting better predictions
+# best learning rate and weight multipliers are found between 0.01 and 0.2 atleast according to my experience
 n_samples = 600
 
 x0 = rng.uniform(-3.0, 3.0, size=(n_samples, 1))
