@@ -2,11 +2,11 @@ import numpy as np
 np.random.seed(0)
 import matplotlib.pyplot as plt
 from sklearn.model_selection import train_test_split
-learning_rate=0.08
+learning_rate=0.07
 rng = np.random.default_rng(42)
 class layer_dense:
     def __init__(self,n_inputs,n_neurons):
-        self.weights=np.random.randn(n_inputs,n_neurons) * 0.05
+        self.weights=np.random.randn(n_inputs,n_neurons) * 0.11
         self.biases=np.zeros((1, n_neurons))
     def forward(self,inputs):
         self.inputs=inputs
