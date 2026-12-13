@@ -23,28 +23,32 @@ class MLP_tanh_mse:
             def forward(self,inputs):
                 self.inputs=inputs
                 self.output=np.tanh(inputs)
-                self.derivative=1-((np.tanh(inputs))**2)
+                self.derivative=1-(self.output**2)
         self.epochs=n_epochs
-        global layer
-        global Activation
-        layer=layer_dense
-        Activation=Activation_tanh
+        self.layer=layer_dense
+        self.Activation=Activation_tanh
     def fit(self,x_train_raw,y_train_raw):
-        global l1,l2,l3,a1,a2,y_mean,y_std,x_mean,x_std
         rows,columns=x_train_raw.shape
         x_mean=np.mean(x_train_raw,axis=0,keepdims=True)
-        x_std=np.std(x_train_raw,axis=0,keepdims=True)
         self.x_mean=x_mean
+        x_std=np.std(x_train_raw,axis=0,keepdims=True)
         self.x_std=x_std
         x_train=(x_train_raw-x_mean)/x_std
         y_mean=np.mean(y_train_raw,axis=0,keepdims=True)
+        self.y_mean=y_mean
         y_std=np.std(y_train_raw,axis=0,keepdims=True)
+        self.y_std=y_std
         y_train=(y_train_raw-y_mean)/y_std
-        l1=layer(columns,64)
-        a1=Activation()
-        l2=layer(64,32)
-        a2=Activation()
-        l3=layer(32,y_train_raw.shape[1])
+        l1=self.layer(columns,64)
+        self.l1=l1
+        a1=self.Activation()
+        self.a1=a1
+        l2=self.layer(64,32)
+        self.l2=l2
+        a2=self.Activation()
+        self.a2=a2
+        l3=self.layer(32,y_train_raw.shape[1])
+        self.l3=l3
         for epoch in range(self.epochs): #optimization loop
             l1.forward(x_train)
             a1.forward(l1.output)
@@ -63,14 +67,14 @@ class MLP_tanh_mse:
             l2.optimize()
             l3.optimize()
     def predict(self,x_test_raw):
-        x_test=(x_test_raw-x_mean)/x_std
-        l1.forward(x_test)
-        a1.forward(l1.output)
-        l2.forward(a1.output)
-        a2.forward(l2.output)
-        l3.forward(a2.output)
-        preds_scaled=l3.output 
-        preds=preds_scaled*y_std+y_mean
+        x_test=(x_test_raw-self.x_mean)/self.x_std
+        self.l1.forward(x_test)
+        self.a1.forward(self.l1.output)
+        self.l2.forward(self.a1.output)
+        self.a2.forward(self.l2.output)
+        self.l3.forward(self.a2.output)
+        preds_scaled=self.l3.output 
+        preds=preds_scaled*self.y_std+self.y_mean
         return preds
 model=MLP_tanh_mse(learning_rate=0.17,weight_multiplier=0.1,n_epochs=10000)
 n_samples = 600
