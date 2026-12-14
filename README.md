@@ -52,6 +52,7 @@ retained for future experimentation.
 ## Results
 
 On an 80/20 split of the California housing dataset, my NumPy MLP achieved a test RMSE of $54,259, about 22% lower than linear regression ($69,298) on the same split.
+
 **Training setup.** Learning rate `0.05`, weight multiplier `0.23`,
 and `10,000` epochs of full-batch gradient descent.
 
