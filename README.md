@@ -1,7 +1,5 @@
 # Neural Networks from Scratch in NumPy
 
-I started with a single question. How does a neuron know how much to change each weight after a wrong prediction?
-
 This repo follows my progress from training one ReLU neuron to building a multilayer perceptron (MLP) with `fit()` and `predict()`. I use NumPy for the forward pass, backpropagation, and gradient descent. Scikit-learn handles the train/test split, and Matplotlib plots the predictions.
 
 ## Reading order
