@@ -41,6 +41,12 @@ The network minimizes mean squared error (MSE) on standardized targets. The line
 
 The two regression scripts report MSE on different scales. The training script uses standardized targets, while the model class converts predictions back to the original units. They also use different train/test splits. Use the same split and target scale before comparing scores.
 
-## An experiment to try
+## Experiments with Weight Initialization
 
-In `MLP_tanh_mse_model.py`, change `X = np.hstack([x0, x1, x2])` to `X = np.hstack([x0, x1])` and rerun the demo. The class infers the input size automatically. Does removing the irrelevant feature improve test MSE? Try a few different initialization seeds while keeping the data and split fixed.
+I experimented with both Xavier normal initialization and
+manually tuned weight initialization.
+
+For the current architecture and synthetic dataset, a fixed
+weight multiplier of 0.18 produced better results in my
+experiments. The Xavier initialization formula has been
+retained for future experimentation.
