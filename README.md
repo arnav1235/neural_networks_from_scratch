@@ -49,13 +49,20 @@ weight multiplier of 0.18 produced better results in my
 experiments. The Xavier initialization formula has been
 retained for future experimentation.
 
-## Results
+## California housing benchmark
 
-On an 80/20 split of the California housing dataset, my NumPy MLP achieved a test RMSE of $54,259, about 22% lower than linear regression ($69,298) on the same split.
+I evaluated both models on the same 80/20 train/test split of OpenML
+`california_housing` (version `1`, `random_state=42`). I one-hot encoded
+`ocean_proximity` with `drop_first=True` and dropped rows with missing
+values before splitting.
 
-**Training setup.** Learning rate `0.05`, weight multiplier `0.23`,
+| Model | Test RMSE |
+| --- | ---: |
+| Linear regression | $69,298 |
+| NumPy MLP | $54,259 |
+
+The NumPy MLP achieved about **22% lower test RMSE** than linear regression
+on this split.
+
+**MLP training setup.** Learning rate `0.05`, weight multiplier `0.23`,
 and `10,000` epochs of full-batch gradient descent.
-
-**Evaluation.** Both models used the same 80/20 train/test split
-(`random_state=42`). I one-hot encoded `ocean_proximity` and dropped
-rows with missing values before splitting.
