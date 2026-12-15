@@ -1,21 +1,23 @@
 import numpy as np
 np.random.seed(0)
 rng = np.random.default_rng(42)
+#you can switch between relu and tanh activation functions according to your needs
 class MLP_tanh_mse:
     def __init__(self,learning_rate,weight_multiplier,n_epochs):
         class layer_dense:
             def __init__(self,n_inputs,n_neurons):
                 xavier_normalizer=np.sqrt(2/(n_inputs+n_neurons))
                 if weight_multiplier=='xavier':
-                    self.weights=np.random.randn(n_inputs,n_neurons) * xavier_normalizer
+                    self.weights=(np.random.randn(n_inputs,n_neurons) * xavier_normalizer).astype(np.float32)
                 elif not isinstance(weight_multiplier,str):
-                    self.weights=np.random.randn(n_inputs,n_neurons) * weight_multiplier
-                self.biases=np.zeros((1, n_neurons))
+                    self.weights=(np.random.randn(n_inputs,n_neurons) * weight_multiplier).astype(np.float32)
+                self.biases=np.zeros((1, n_neurons),dtype=np.float32)
             def forward(self,inputs):
                 self.inputs=inputs
                 self.output=np.dot(inputs,self.weights)+self.biases
-            def backward(self,dvalues):
-                self.dinputs=np.dot(dvalues,self.weights.T)
+            def backward(self,dvalues,calc_dinputs):
+                if calc_dinputs:
+                    self.dinputs=np.dot(dvalues,self.weights.T)
                 self.dweights=np.dot(self.inputs.T,dvalues)
                 self.dbiases=np.sum(dvalues,axis=0,keepdims=True)
             def optimize(self):
@@ -23,17 +25,22 @@ class MLP_tanh_mse:
                 self.biases-=learning_rate*self.dbiases
         class Activation_tanh:
             def forward(self,inputs):
-                self.inputs=inputs
                 self.output=np.tanh(inputs)
                 self.derivative=1-(self.output**2)
+        class Activation_relu:
+            def forward(self,inputs):
+                self.output=np.maximum(inputs,0)
+                self.derivative=(inputs>0)
         self.epochs=n_epochs
         self.layer=layer_dense
-        self.Activation=Activation_tanh
+        self.Activation_tanh=Activation_tanh
+        self.relu=Activation_relu
     def fit(self,x_train_raw,y_train_raw):
         patience=1000
+        min_delta=1e-6
         no_improvement_counter=0
         rows,columns=x_train_raw.shape
-        lowest_loss=10**6
+        lowest_loss=np.inf
         x_mean=np.mean(x_train_raw,axis=0,keepdims=True)
         self.x_mean=x_mean
         x_std=np.std(x_train_raw,axis=0,keepdims=True)
@@ -46,14 +53,15 @@ class MLP_tanh_mse:
         y_train=(y_train_raw-y_mean)/y_std
         l1=self.layer(columns,64)
         self.l1=l1
-        a1=self.Activation()
+        a1=self.relu()
         self.a1=a1
         l2=self.layer(64,32)
         self.l2=l2
-        a2=self.Activation()
+        a2=self.relu()
         self.a2=a2
         l3=self.layer(32,y_train_raw.shape[1])
         self.l3=l3
+        gradient_multiplier=2/y_train.size
         for epoch in range(1,self.epochs+1): #optimization loop
             l1.forward(x_train)
             a1.forward(l1.output)
@@ -61,8 +69,9 @@ class MLP_tanh_mse:
             a2.forward(l2.output)
             l3.forward(a2.output)
             a=l3.output #a will be the final output here
-            loss=np.mean((a-y_train)**2)
-            if loss<lowest_loss:
+            error=a-y_train
+            loss=np.mean(error**2)
+            if loss<lowest_loss-min_delta:
                 no_improvement_counter=0
                 lowest_loss=loss
                 best_weight_l1=l1.weights.copy()
@@ -71,22 +80,23 @@ class MLP_tanh_mse:
                 best_bias_l1=l1.biases.copy()
                 best_bias_l2=l2.biases.copy()
                 best_bias_l3=l3.biases.copy()
-                print(f"lowest loss found in {epoch}! its={lowest_loss}")
             else:
                 no_improvement_counter+=1
-            if no_improvement_counter>patience:
+            if no_improvement_counter>=patience:
                 print(f"early stopping at epoch {epoch}")
                 break
-            dl_da=(2*(a-y_train))/a.size
+            dl_da=error*gradient_multiplier
             dvalue3=dl_da
-            l3.backward(dvalue3)
+            l3.backward(dvalue3,True)
             dvalue2=l3.dinputs*a2.derivative
-            l2.backward(dvalue2)
+            l2.backward(dvalue2,True)
             dvalue1=l2.dinputs*a1.derivative
-            l1.backward(dvalue1)
+            l1.backward(dvalue1,False)
             l1.optimize()
             l2.optimize()
             l3.optimize()
+            if epoch%100==0:
+                 print(f"Epoch {epoch}: Loss = {loss:.8f}")
         print(f"lowest loss out of all = {lowest_loss}")
         l1.weights=best_weight_l1
         l2.weights=best_weight_l2
