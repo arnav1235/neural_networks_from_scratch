@@ -59,10 +59,10 @@ values before splitting.
 | Model | Test RMSE |
 | --- | ---: |
 | Linear regression | $69,298 |
-| NumPy MLP | $53,187 |
+| NumPy MLP | $52,947 |
 
-The NumPy MLP achieved about **23.25% lower test RMSE** than linear regression
+The NumPy MLP achieved about **23% lower test RMSE** than linear regression
 on this split.
 
 **MLP training setup.** Learning rate `0.23`, weight multiplier `0.18`,
-and `10,000` epochs of full-batch gradient descent.
+and `10,000` epochs of full-batch gradient descent, patience `1000`.
