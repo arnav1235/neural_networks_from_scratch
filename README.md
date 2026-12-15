@@ -59,7 +59,7 @@ values before splitting.
 | Model | Test RMSE |
 | --- | ---: |
 | Linear regression | $69,298 |
-| NumPy MLP | $52,947 |
+| NumPy MLP | $53,229 |
 
 The NumPy MLP achieved about **23% lower test RMSE** than linear regression
 on this split.
