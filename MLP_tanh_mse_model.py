@@ -1,14 +1,16 @@
 import numpy as np
 np.random.seed(0)
-rng = np.random.default_rng(42)
 #you can switch between relu and tanh activation functions according to your needs
 class MLP_tanh_mse:
-    def __init__(self,learning_rate,weight_multiplier,n_epochs):
+    def __init__(self,learning_rate,weight_multiplier,n_epochs,activation):
         class layer_dense:
             def __init__(self,n_inputs,n_neurons):
                 xavier_normalizer=np.sqrt(2/(n_inputs+n_neurons))
+                he_normalizer=np.sqrt(2/n_inputs)   
                 if weight_multiplier=='xavier':
                     self.weights=(np.random.randn(n_inputs,n_neurons) * xavier_normalizer).astype(np.float32)
+                elif weight_multiplier=='he' or weight_multiplier=='He' or weight_multiplier=="HE":
+                    self.weights=(np.random.randn(n_inputs,n_neurons) * he_normalizer).astype(np.float32)
                 elif not isinstance(weight_multiplier,str):
                     self.weights=(np.random.randn(n_inputs,n_neurons) * weight_multiplier).astype(np.float32)
                 self.biases=np.zeros((1, n_neurons),dtype=np.float32)
@@ -35,6 +37,7 @@ class MLP_tanh_mse:
         self.layer=layer_dense
         self.Activation_tanh=Activation_tanh
         self.relu=Activation_relu
+        self.activation=activation
     def fit(self,x_train_raw,y_train_raw):
         patience=1000
         min_delta=1e-6
@@ -53,14 +56,20 @@ class MLP_tanh_mse:
         y_train=(y_train_raw-y_mean)/y_std
         l1=self.layer(columns,64)
         self.l1=l1
-        a1=self.relu()
-        self.a1=a1
         l2=self.layer(64,32)
         self.l2=l2
-        a2=self.relu()
-        self.a2=a2
         l3=self.layer(32,y_train_raw.shape[1])
         self.l3=l3
+        if self.activation=='tanh':
+            a1=self.Activation_tanh()
+            self.a1=a1
+            a2=self.Activation_tanh()
+            self.a2=a2
+        elif self.activation=='relu':
+            a1=self.relu()
+            self.a1=a1
+            a2=self.relu()
+            self.a2=a2
         gradient_multiplier=2/y_train.size
         for epoch in range(1,self.epochs+1): #optimization loop
             l1.forward(x_train)
