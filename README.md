@@ -66,3 +66,74 @@ on this split.
 
 **MLP training setup.** Learning rate `0.23`, weight multiplier `0.18`,
 and `10,000` epochs of full-batch gradient descent, patience `1000`.
+## MLP Classifier — From Scratch
+
+A multilayer perceptron classifier implemented from scratch using NumPy, without relying on existing neural network implementations or deep learning frameworks.
+
+### Architecture
+
+- Input layer: 784 neurons
+- Hidden layer 1: 128 neurons (ReLU)
+- Hidden layer 2: 64 neurons (ReLU)
+- Output layer: 10 neurons (Softmax)
+- Trainable parameters: 109,386
+
+### Implementation
+
+- Dense layers
+- ReLU activation
+- Numerically stable Softmax
+- Categorical cross-entropy loss
+- Analytical backpropagation
+- Full-batch gradient descent
+- Automatic one-hot encoding
+- Configurable learning rate and weight initialization
+- Training loss and accuracy monitoring
+
+### Usage
+
+```python
+from MLPClassifier import MLP_relu_softmax
+
+model = MLP_relu_softmax(
+    learning_rate=0.1,
+    weight_multiplier=0.1,
+    n_epochs=1000
+)
+
+model.fit(X_train, y_train)
+predictions = model.predict(X_test)
+```
+
+### MNIST Benchmark
+
+The model was trained on 60,000 handwritten digit images and evaluated on 10,000 unseen images from the MNIST dataset. Pixel values were normalized to the range [0, 1].
+
+| Metric | Custom MLP | Scikit-learn MLPClassifier |
+|---|---:|---:|
+| Testing accuracy | 94.65% | 95.03% |
+| Training time | ~550 s | 169.84 s |
+| Accuracy difference | -0.38 pp | — |
+
+The custom implementation achieved accuracy within 0.38 percentage points of Scikit-learn's MLPClassifier.
+
+These results represent individual experimental runs and may vary depending on hardware, initialization and training configuration.
+
+### Dependencies
+
+- NumPy — neural network implementation
+- Scikit-learn — dataset retrieval and benchmarking
+
+### Planned Improvements
+
+- [ ] Mini-batch gradient descent
+- [ ] He and Xavier initialization
+- [ ] Configurable network architecture
+- [ ] Momentum optimizer
+- [ ] Adam optimizer
+- [ ] Learning rate scheduling
+- [ ] Model saving and loading
+
+### Objective
+
+To understand the internal workings of neural networks by implementing their mathematical foundations from scratch, and to experimentally compare their performance with established machine learning libraries.
