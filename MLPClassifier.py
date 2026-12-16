@@ -1,7 +1,7 @@
 import numpy as np
 np.random.seed(0)
 rng = np.random.default_rng(42)
-class MLPClassifier:
+class MLP_relu_softmax:
     def __init__(self,learning_rate,weight_multiplier,n_epochs):
         class layer_dense:
             def __init__(self,n_inputs,n_neurons):
