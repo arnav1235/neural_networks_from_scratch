@@ -1,8 +1,12 @@
 import numpy as np
 np.random.seed(0)
 #you can switch between relu and tanh activation functions according to your needs
-class MLP_tanh_mse:
-    def __init__(self,learning_rate,weight_multiplier,n_epochs,activation):
+class MLPRegressor:
+    def __init__(self,learning_rate,weight_multiplier,n_epochs,activation,optimizer='sgd',beta1=0.9,beta2=0.999,epsilon=1e-8):
+        if optimizer not in ('sgd', 'adam'):
+            raise ValueError("Optimizer must be 'sgd' or 'adam'")
+        if activation not in ('relu', 'tanh'):
+            raise ValueError("Activation must be 'relu' or 'tanh'")
         class layer_dense:
             def __init__(self,n_inputs,n_neurons):
                 xavier_normalizer=np.sqrt(2/(n_inputs+n_neurons))
@@ -14,6 +18,14 @@ class MLP_tanh_mse:
                 elif not isinstance(weight_multiplier,str):
                     self.weights=(np.random.randn(n_inputs,n_neurons) * weight_multiplier).astype(np.float32)
                 self.biases=np.zeros((1, n_neurons),dtype=np.float32)
+                #momentum,velocity for weights,biases and no. of optimizations initialization of adam is used
+                if optimizer=='adam':
+                    self.t=0
+                    self.weight_momentum=np.zeros_like(self.weights)
+                    self.bias_momentum=np.zeros_like(self.biases)
+
+                    self.weight_velocity=np.zeros_like(self.weights)
+                    self.bias_velocity=np.zeros_like(self.biases)
             def forward(self,inputs):
                 self.inputs=inputs
                 self.output=np.dot(inputs,self.weights)+self.biases
@@ -23,8 +35,28 @@ class MLP_tanh_mse:
                 self.dweights=np.dot(self.inputs.T,dvalues)
                 self.dbiases=np.sum(dvalues,axis=0,keepdims=True)
             def optimize(self):
-                self.weights-=learning_rate*self.dweights
-                self.biases-=learning_rate*self.dbiases
+                if optimizer=='sgd':
+                    self.weights-=learning_rate*self.dweights
+                    self.biases-=learning_rate*self.dbiases
+                elif optimizer=='adam':
+                    self.t+=1
+                    self.weight_momentum=beta1*self.weight_momentum+(1-beta1)*self.dweights
+                    self.weight_velocity=beta2*self.weight_velocity+(1-beta2)*(self.dweights**2)
+
+                    self.bias_momentum=beta1*self.bias_momentum+(1-beta1)*self.dbiases
+                    self.bias_velocity=beta2*self.bias_velocity+(1-beta2)*(self.dbiases**2)
+                    #correction
+                    correction1 = 1 - beta1**self.t
+                    correction2 = 1 - beta2**self.t
+
+                    self.weight_momentum_corrected=self.weight_momentum/correction1
+                    self.weight_velocity_corrected=self.weight_velocity/correction2
+
+                    self.bias_momentum_corrected=self.bias_momentum/correction1
+                    self.bias_velocity_corrected=self.bias_velocity/correction1
+
+                    self.weights-=learning_rate*(self.weight_momentum_corrected/(np.sqrt(self.weight_velocity_corrected)+epsilon))
+                    self.biases-=learning_rate*(self.bias_momentum_corrected/(np.sqrt(self.bias_velocity_corrected)+epsilon))
         class Activation_tanh:
             def forward(self,inputs):
                 self.output=np.tanh(inputs)
@@ -105,8 +137,8 @@ class MLP_tanh_mse:
             l2.optimize()
             l3.optimize()
             if epoch%100==0:
-                 print(f"Epoch {epoch}: Loss = {loss:.8f}")
-        print(f"lowest loss out of all = {lowest_loss}")
+                 print(f"Epoch {epoch}: Loss = {loss:.5f}")
+        print(f"lowest loss = {lowest_loss}")
         l1.weights=best_weight_l1
         l2.weights=best_weight_l2
         l3.weights=best_weight_l3
