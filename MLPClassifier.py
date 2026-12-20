@@ -2,11 +2,18 @@ import numpy as np
 np.random.seed(0)
 rng = np.random.default_rng(42)
 class MLP_relu_softmax:
-    def __init__(self,learning_rate,weight_multiplier,n_epochs):
+    def __init__(self,learning_rate,weight_multiplier,n_epochs,optimizer='sgd',beta1=0.9,beta2=0.999,epsilon=1e-8):
         class layer_dense:
             def __init__(self,n_inputs,n_neurons):
                 self.weights=(np.random.randn(n_inputs,n_neurons) * weight_multiplier).astype(np.float32)
                 self.biases=np.zeros((1, n_neurons),dtype=np.float32)
+                if optimizer=='adam':
+                    self.t=0
+                    self.weight_momentum=np.zeros_like(self.weights)
+                    self.bias_momentum=np.zeros_like(self.biases)
+                
+                    self.weight_velocity=np.zeros_like(self.weights)
+                    self.bias_velocity=np.zeros_like(self.biases)
             def forward(self,inputs):
                 self.inputs=inputs
                 self.output=np.dot(inputs,self.weights)+self.biases
@@ -14,9 +21,31 @@ class MLP_relu_softmax:
                 self.dinputs=np.dot(dvalues,self.weights.T)
                 self.dweights=np.dot(self.inputs.T,dvalues)
                 self.dbiases=np.sum(dvalues,axis=0,keepdims=True)
-            def optimize(self): 
-                self.weights-=learning_rate*self.dweights
-                self.biases-=learning_rate*self.dbiases
+            def optimize(self):
+                if optimizer=='sgd':
+                    self.weights-=learning_rate*self.dweights
+                    self.biases-=learning_rate*self.dbiases
+
+                elif optimizer=='adam':
+                    self.t+=1
+                    self.weight_momentum=beta1*self.weight_momentum+(1-beta1)*self.dweights
+                    self.weight_velocity=beta2*self.weight_velocity+(1-beta2)*(self.dweights**2)
+                
+                    self.bias_momentum=beta1*self.bias_momentum+(1-beta1)*self.dbiases
+                    self.bias_velocity=beta2*self.bias_velocity+(1-beta2)*(self.dbiases**2)
+                    #correction
+                    correction1 = 1 - beta1**self.t
+                    correction2 = 1 - beta2**self.t
+                
+                    self.weight_momentum_corrected=self.weight_momentum/correction1
+                    self.weight_velocity_corrected=self.weight_velocity/correction2
+                
+                    self.bias_momentum_corrected=self.bias_momentum/correction1
+                    self.bias_velocity_corrected=self.bias_velocity/correction2
+                
+                    self.weights-=learning_rate*(self.weight_momentum_corrected/(np.sqrt(self.weight_velocity_corrected)+epsilon))
+                    self.biases-=learning_rate*(self.bias_momentum_corrected/(np.sqrt(self.bias_velocity_corrected)+epsilon))
+
         class Activation_relu:
             def forward(self,inputs):
                 self.output=np.maximum(inputs,0)
@@ -47,6 +76,7 @@ class MLP_relu_softmax:
         self.a3=a3
         self.l3=l3
         for epoch in range(self.epochs): #optimization loop
+            #loss function used here-->Categorical-CrossEntropy
             l1.forward(x_train)
             a1.forward(l1.output)
             l2.forward(a1.output)
@@ -56,7 +86,8 @@ class MLP_relu_softmax:
             a=a3.output #a = final output
             loss = -np.mean(np.sum(y_train * np.log(np.clip(a, 1e-7, 1.0)), axis=1))
             accuracy = np.mean(np.argmax(a, axis=1) == np.argmax(y_train, axis=1))
-            dvalue3=(a-y_train)/y_train.shape[0]
+            #dl_dz=dl_da*da_dz
+            dvalue3=(a-y_train)/y_train.shape[0]  #dl_dz=(preds-targets)/n_samples_in_targets 
             l3.backward(dvalue3)
             dvalue2=l3.dinputs*a2.derivative
             l2.backward(dvalue2)
