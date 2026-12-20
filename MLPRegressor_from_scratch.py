@@ -53,7 +53,7 @@ class MLPRegressor:
                     self.weight_velocity_corrected=self.weight_velocity/correction2
 
                     self.bias_momentum_corrected=self.bias_momentum/correction1
-                    self.bias_velocity_corrected=self.bias_velocity/correction1
+                    self.bias_velocity_corrected=self.bias_velocity/correction2
 
                     self.weights-=learning_rate*(self.weight_momentum_corrected/(np.sqrt(self.weight_velocity_corrected)+epsilon))
                     self.biases-=learning_rate*(self.bias_momentum_corrected/(np.sqrt(self.bias_velocity_corrected)+epsilon))
