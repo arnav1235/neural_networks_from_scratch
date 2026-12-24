@@ -1,6 +1,5 @@
 import numpy as np
-np.random.seed(0)
-#you can switch between relu and tanh activation functions according to your needs
+np.random.seed(42)
 class MLPRegressor:
     def __init__(self,learning_rate,weight_multiplier,n_epochs,activation,optimizer='sgd',beta1=0.9,beta2=0.999,epsilon=1e-8):
         if optimizer not in ('sgd', 'adam'):
@@ -13,10 +12,12 @@ class MLPRegressor:
                 he_normalizer=np.sqrt(2/n_inputs)   
                 if weight_multiplier=='xavier':
                     self.weights=(np.random.randn(n_inputs,n_neurons) * xavier_normalizer).astype(np.float32)
-                elif weight_multiplier=='he' or weight_multiplier=='He' or weight_multiplier=="HE":
+                elif weight_multiplier=='he':
                     self.weights=(np.random.randn(n_inputs,n_neurons) * he_normalizer).astype(np.float32)
-                elif not isinstance(weight_multiplier,str):
+                elif isinstance(weight_multiplier,float) or isinstance(weight_multiplier,int):
                     self.weights=(np.random.randn(n_inputs,n_neurons) * weight_multiplier).astype(np.float32)
+                else:
+                    raise ValueError("Weight multiplier must be 'xavier','he',a float or an integer value")
                 self.biases=np.zeros((1, n_neurons),dtype=np.float32)
                 #momentum,velocity for weights,biases and no. of optimizations initialization of adam is used
                 if optimizer=='adam':
@@ -78,12 +79,12 @@ class MLPRegressor:
         lowest_loss=np.inf
         x_mean=np.mean(x_train_raw,axis=0,keepdims=True)
         self.x_mean=x_mean
-        x_std=np.std(x_train_raw,axis=0,keepdims=True)
+        x_std=np.std(x_train_raw,axis=0,keepdims=True)+1e-8
         self.x_std=x_std
         x_train=(x_train_raw-x_mean)/x_std
         y_mean=np.mean(y_train_raw,axis=0,keepdims=True)
         self.y_mean=y_mean
-        y_std=np.std(y_train_raw,axis=0,keepdims=True)
+        y_std=np.std(y_train_raw,axis=0,keepdims=True)+1e-8
         self.y_std=y_std
         y_train=(y_train_raw-y_mean)/y_std
         l1=self.layer(columns,64)
