@@ -87,31 +87,62 @@ The network receives three input features, although only two contribute to the t
 
 This experiment investigates the ability of a neural network to approximate nonlinear functions while learning from potentially irrelevant input features.
 
-### Weight Initialization Experiments
-
-Both Xavier normal initialization and manually tuned weight initialization were explored.
-
-For the synthetic regression architecture, a fixed weight multiplier of 0.18 produced better results than Xavier initialization in one experiment. These results are specific to the architecture, dataset and training configuration.
-
 ### California Housing Benchmark
 
-The custom MLP was evaluated against linear regression using an 80/20 train/test split of the OpenML California Housing dataset.
+The custom NumPy MLPRegressor was benchmarked against Scikit-learn's MLPRegressor on the California Housing dataset (OpenML dataset ID: `44024`).
 
-Categorical features were one-hot encoded, and samples containing missing values were removed before splitting.
+The objective of this experiment was to evaluate the predictive performance and computational efficiency of the manually implemented neural network against an established machine learning library under comparable training conditions.
 
-| Model | Test RMSE |
-|---|---:|
-| Linear Regression | $69,298 |
-| Custom NumPy MLP | **$53,229** |
+#### Experimental Configuration
 
-The custom MLP achieved approximately **23% lower test RMSE** than linear regression in this experiment.
+| Parameter | Configuration |
+|---|---|
+| Dataset | California Housing |
+| OpenML dataset ID | 44024 |
+| Training split | 80% |
+| Testing split | 20% |
+| Random state | 42 |
+| Hidden layers | 64, 32 |
+| Hidden activation | Tanh |
+| Output activation | Linear |
+| Optimizer | Adam |
+| Learning rate | 0.01 |
+| Beta 1 | 0.9 |
+| Beta 2 | 0.999 |
+| Epsilon | 1e-8 |
+| Maximum epochs | 1,000 |
+| Batch size | Full training set |
 
-Historical training configuration:
+The custom implementation uses Xavier normal weight initialization. Both models were evaluated using the same train/test split, with feature and target standardization performed using training-set statistics.
 
-- Learning rate: 0.23
-- Weight multiplier: 0.18
-- Maximum epochs: 10,000
-- Early stopping patience: 1,000
+#### Benchmark Results
+
+| Metric | Custom NumPy MLP | Scikit-learn MLPRegressor |
+|---|---:|---:|
+| Baseline RMSE | 0.35506198 | 0.35506198 |
+| Training RMSE | 0.14042312 | **0.14003883** |
+| Testing RMSE | 0.15366146 | **0.15077978** |
+| R² Score | 0.81267035 | **0.81963062** |
+| Training Time | 20.2201 s | **13.7572 s** |
+| RMSE Reduction Over Baseline | 56.72% | 57.53% |
+
+The baseline predicts the mean target value of the training dataset for every test sample.
+
+RMSE values are reported in the dataset's supplied target scale.
+
+#### Performance Analysis
+
+- The custom NumPy MLP achieved an R² score of **0.8127** on unseen data.
+- Test RMSE was reduced by **56.72%** relative to the constant prediction baseline.
+- The custom implementation achieved test RMSE within **1.91%** of Scikit-learn's implementation.
+- The difference in R² between the two implementations was approximately **0.00696**.
+- The custom implementation required approximately **1.47 times** the training time of Scikit-learn.
+
+These results demonstrate that a neural network implemented using NumPy, with manual forward propagation, analytical backpropagation and Adam optimization, can achieve predictive performance comparable to an established machine learning implementation.
+
+Both models were evaluated under comparable hyperparameter settings. However, parameter initialization and internal numerical implementations differ. These results represent individual experimental runs rather than a statistically averaged benchmark across multiple random seeds.
+
+Training times are hardware-dependent and may vary across systems.
 
 ## 2. MLP Classifier — NumPy
 
