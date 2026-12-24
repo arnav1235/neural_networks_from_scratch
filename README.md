@@ -154,7 +154,7 @@ Pixel values were normalized to the range [0, 1].
 |---|---:|
 | Custom NumPy MLP — Earlier configuration | 94.65% |
 | Scikit-learn MLPClassifier | 95.03% |
-| Custom NumPy MLP — Adam experiment | **97.85%** |
+| Custom NumPy MLP — Adam experiment | **97.46%** |
 
 These results represent different experimental configurations and individual training runs.
 
