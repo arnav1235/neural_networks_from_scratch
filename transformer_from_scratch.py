@@ -229,3 +229,21 @@ class TransformerBlock:
 
     def gradients(self):
         return (self.mha.gradients()+ self.layernorm1.gradients()+ self.ffn.gradients()+ self.layernorm2.gradients())
+        
+class VocabularyProjection:
+    def __init__(self,d,vocab_size):
+        xavier=(2/(d+vocab_size))**0.5
+        self.weights=torch.randn(d,vocab_size)*xavier
+        self.biases=torch.zeros(vocab_size)
+    def forward(self,inputs):
+        self.inputs=inputs
+        self.output=torch.matmul(inputs,self.weights)+self.biases
+    def backward(self,dvalues):
+        self.dweights=torch.sum(torch.matmul(self.inputs.transpose(-1,-2),dvalues),dim=0)
+        self.dbiases=torch.sum(dvalues,dim=(0,1))
+        self.dinputs=torch.matmul(dvalues,self.weights.T)
+    def parameters(self):
+        return [self.weights,self.biases]
+    def gradients(self):
+        return [self.dweights,self.dbiases]
+
