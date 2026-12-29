@@ -1,6 +1,4 @@
 import torch
-torch.manual_seed(42)
-import torch.nn.functional as F
 import torch.nn as nn
 class Adam:
     def __init__(self, parameters, learning_rate=0.001,b1=0.9, b2=0.999, e=1e-8):
@@ -212,18 +210,19 @@ class TransformerBlock:
         self.ffn=FFN(d)
         self.layernorm2=LayerNorm(d)
     def forward(self,inputs):
-        self.mha.forward(inputs)
-        self.layernorm1.forward(inputs+self.mha.output)
-        self.ffn.forward(self.layernorm1.output)
-        self.layernorm2.forward(self.layernorm1.output+self.ffn.output)
-        self.output=self.layernorm2.output
+        self.layernorm1.forward(inputs)
+        self.mha.forward(self.layernorm1.output)
+        self.x1=inputs+self.mha.output
+        self.layernorm2.forward(self.x1)
+        self.ffn.forward(self.layernorm2.output)
+        self.output=self.x1+self.ffn.output
     def backward(self,dvalues):
-        self.layernorm2.backward(dvalues)
-        self.ffn.backward(self.layernorm2.dinputs)
-        ffn_residual_dinputs=self.ffn.dinputs+self.layernorm2.dinputs
-        self.layernorm1.backward(ffn_residual_dinputs)
-        self.mha.backward(self.layernorm1.dinputs)
-        self.dinputs=self.mha.dinputs+self.layernorm1.dinputs
+        self.ffn.backward(dvalues)
+        self.layernorm2.backward(self.ffn.dinputs)
+        norm2dx=self.layernorm2.dinputs+dvalues
+        self.mha.backward(norm2dx)
+        self.layernorm1.backward(self.mha.dinputs)
+        self.dinputs=self.layernorm1.dinputs+norm2dx
     def parameters(self):
         return (self.mha.parameters()+ self.layernorm1.parameters()+ self.ffn.parameters()+ self.layernorm2.parameters())
 
@@ -246,4 +245,3 @@ class VocabularyProjection:
         return [self.weights,self.biases]
     def gradients(self):
         return [self.dweights,self.dbiases]
-
