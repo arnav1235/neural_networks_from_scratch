@@ -424,11 +424,11 @@ graph TD
 Each transformer block uses causal multi-head self-attention followed by a position-wise feed-forward network, with pre-normalization and residual connections:
 
 $$
-X_1 = X + \operatorname{MHA}(\operatorname{LN}_1(X))
+X_1 = X + \mathrm{MHA}(\mathrm{LN}_1(X))
 $$
 
 $$
-X_2 = X_1 + \operatorname{FFN}(\operatorname{LN}_2(X_1))
+X_2 = X_1 + \mathrm{FFN}(\mathrm{LN}_2(X_1))
 $$
 
 ### Causal Multi-Head Self-Attention
@@ -436,7 +436,7 @@ $$
 Queries, keys and values are computed using separate learned projection matrices. The tensors are reshaped into attention heads, and scaled dot-product attention is computed with a causal mask:
 
 $$
-P = \operatorname{softmax}\left(\frac{QK^T}{\sqrt{d_k}} + M\right), \qquad A = PV
+P = \mathrm{softmax}\left(\frac{QK^T}{\sqrt{d_k}} + M\right), \qquad A = PV
 $$
 
 The mask prevents each position from attending to future tokens. The attention heads are concatenated and projected back into the embedding dimension. Gradients through the projections, attention scores, Softmax and value aggregation are computed manually.
