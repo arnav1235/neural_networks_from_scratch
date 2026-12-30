@@ -4,16 +4,17 @@
 ![NumPy](https://img.shields.io/badge/NumPy-013243?style=flat-square&logo=numpy&logoColor=white)
 ![PyTorch](https://img.shields.io/badge/PyTorch-EE4C2C?style=flat-square&logo=pytorch&logoColor=white)
 ![MNIST](https://img.shields.io/badge/MNIST_Accuracy-98.48%25-brightgreen?style=flat-square)
+![TinyStories](https://img.shields.io/badge/TinyStories_Validation_Accuracy-51.60%25-brightgreen?style=flat-square)
 ![Autograd](https://img.shields.io/badge/Autograd-Not_Used-blue?style=flat-square)
 ![Implementation](https://img.shields.io/badge/Implementation-From_Scratch-orange?style=flat-square)
 
 ## Overview
 
-This repository documents my progression in understanding and implementing neural networks from scratch, starting with a single ReLU neuron and progressing to multilayer perceptrons (MLPs) and convolutional neural networks (CNNs).
+This repository documents my progression in understanding and implementing neural networks from scratch, starting with a single ReLU neuron and progressing to multilayer perceptrons (MLPs), convolutional neural networks (CNNs), causal transformers and a reusable GPT-style language model.
 
 The primary objective is to understand the mathematical and computational foundations of deep learning rather than simply relying on existing neural network abstractions.
 
-The MLP implementations use NumPy, while the CNN implementation uses PyTorch exclusively for tensor operations. Forward propagation, analytical backpropagation, activation functions, gradient calculations and optimization algorithms are implemented manually.
+The MLP implementations use NumPy, while the CNN and transformer implementations use PyTorch for tensor operations, including CUDA acceleration in the transformer implementation. Forward propagation, analytical backpropagation, activation functions, gradient calculations and optimization algorithms are implemented manually.
 
 The custom neural networks do not rely on automatic differentiation, built-in trainable neural network layers or built-in optimizers.
 
@@ -28,6 +29,10 @@ The custom neural networks do not rely on automatic differentiation, built-in tr
 - Full-batch and mini-batch training.
 - Numerical comparisons against established machine learning libraries.
 - **98.48% test accuracy on MNIST using a custom CNN after five epochs.**
+- Causal multi-head self-attention, learned embeddings, LayerNorm, GELU and pre-normalized transformer blocks with manual backward passes.
+- Reusable decoder-only GPT with separate forward, backward and optimization methods.
+- CUDA-enabled language model pretraining and autoregressive generation.
+- **51.60% validation next-token accuracy on TinyStories after 20,000 training steps.**
 
 ## Repository Structure
 
@@ -40,6 +45,8 @@ The custom neural networks do not rely on automatic differentiation, built-in tr
 | [MNIST_training.py](MNIST_training.py) | Handwritten digit classification using the custom MLP. |
 | [CNN_classes_from_scratch.py](CNN_classes_from_scratch.py) | Reusable convolutional, pooling, dense and activation layers with manual optimization. |
 | [CNN_MNIST_training_testing.py](CNN_MNIST_training_testing.py) | End-to-end CNN training and evaluation on MNIST. |
+| [transformer_from_scratch.py](transformer_from_scratch.py) | Custom attention, embeddings, LayerNorm, feed-forward networks, transformer blocks, vocabulary projection and Adam with CUDA support for the GPT components. |
+| [miniGPT.py](miniGPT.py) | Configurable GPT-style model with manual forward propagation, backpropagation and optimization. |
 
 ## Implementation Progression
 
@@ -55,6 +62,11 @@ graph TD
     G --> H[Convolutional Backpropagation]
     H --> I[Complete CNN]
     I --> J[MNIST - 98.48% Test Accuracy]
+    J --> K[Causal Self-Attention]
+    K --> L[Multi-Head Attention and LayerNorm]
+    L --> M[Transformer Blocks]
+    M --> N[Reusable GPT with CUDA]
+    N --> O[TinyStories - 51.60% Validation Accuracy]
 ```
 
 ## 1. MLP Regressor — NumPy
@@ -297,7 +309,7 @@ $$
 
 ### Adam — Adaptive Moment Estimation
 
-Adam is implemented manually for both dense and convolutional layers.
+Adam is implemented manually for dense, convolutional and transformer parameters.
 
 First moment:
 
@@ -393,7 +405,116 @@ The custom CNN achieved comparable training performance to the equivalent PyTorc
 
 However, initialization and random batch ordering differed between the models. These individual experimental runs do not establish that the custom implementation is superior to PyTorch.
 
-## 6. Numerical Verification
+## 6. Transformer and GPT — From Scratch
+
+The transformer implementation extends the repository from supervised regression and image classification to autoregressive language modeling. It uses PyTorch tensors and CUDA operations, but the trainable layers, analytical gradients and Adam updates are implemented manually rather than using `nn.Module` layers or autograd.
+
+### Architecture
+
+```mermaid
+graph TD
+    A[Input token IDs] --> B[Learned token embeddings]
+    B --> C[Add learned positional embeddings]
+    C --> D[Stack of pre-norm transformer blocks]
+    D --> E[Final LayerNorm]
+    E --> F[Vocabulary projection]
+    F --> G[Next-token logits]
+```
+
+Each transformer block uses causal multi-head self-attention followed by a position-wise feed-forward network, with pre-normalization and residual connections:
+
+$$
+X_1 = X + \operatorname{MHA}(\operatorname{LN}_1(X))
+$$
+
+$$
+X_2 = X_1 + \operatorname{FFN}(\operatorname{LN}_2(X_1))
+$$
+
+### Causal Multi-Head Self-Attention
+
+Queries, keys and values are computed using separate learned projection matrices. The tensors are reshaped into attention heads, and scaled dot-product attention is computed with a causal mask:
+
+$$
+P = \operatorname{softmax}\left(\frac{QK^T}{\sqrt{d_k}} + M\right), \qquad A = PV
+$$
+
+The mask prevents each position from attending to future tokens. The attention heads are concatenated and projected back into the embedding dimension. Gradients through the projections, attention scores, Softmax and value aggregation are computed manually.
+
+### Implemented Components
+
+- Learned token embeddings with gradient accumulation for repeated token IDs.
+- Learned positional embeddings.
+- Scaled dot-product causal multi-head attention.
+- Layer normalization with learnable scale and bias.
+- Feed-forward networks with a hidden dimension of four times the embedding dimension.
+- GELU activation using the tanh approximation and its analytical derivative.
+- Pre-normalization and residual connections with explicit gradient routing.
+- Vocabulary projection for next-token prediction.
+- Custom Adam optimizer and CUDA tensor allocation.
+- Configurable GPT architecture with independent `forward()`, `backward()` and `optimize()` methods.
+
+### TinyStories Language Modeling Experiment
+
+A randomly initialized GPT-style model was pretrained on [TinyStories](https://huggingface.co/datasets/roneneldan/TinyStories), using byte-level BPE tokenization and autoregressive next-token prediction. No pretrained model weights or automatic differentiation were used in this experiment.
+
+#### Model and Training Configuration
+
+| Parameter | Configuration |
+|---|---:|
+| Embedding dimension | 384 |
+| Context length | 256 tokens |
+| Transformer blocks | 6 |
+| Attention heads | 6 |
+| Dimension per attention head | 64 |
+| FFN hidden dimension | 1,536 |
+| Activation | GELU |
+| Normalization | Pre-LayerNorm, with final LayerNorm |
+| Vocabulary size | Determined by the trained BPE tokenizer (`tokenizer.get_vocab_size()`) |
+| Optimizer | Custom Adam |
+| Learning rate | 3e-4 |
+| Training steps | 20,000 |
+| Training objective | Next-token categorical cross-entropy |
+| Hardware | NVIDIA GeForce RTX 3050 Laptop GPU (CUDA) |
+
+#### Validation Result
+
+| Metric | Result |
+|---|---:|
+| **Validation next-token accuracy** | **51.60%** |
+
+Accuracy measures the fraction of validation token positions at which the model's highest-scoring prediction matches the target next token. It does not directly measure story coherence or instruction-following ability. The result is from an individual experimental run.
+
+### Autoregressive Text Generation
+
+During inference, the GPT predicts vocabulary logits from a context of tokens. A next token is sampled from the resulting probability distribution, appended to the context, and the process is repeated to generate a continuation. The TinyStories model is a base language model trained for story continuation, not an instruction-tuned chatbot.
+
+### Manual Training Interface
+
+The generalized GPT class encapsulates parameter collection, forward propagation, analytical backpropagation and optimizer updates. A training step using an existing model instance and token batches has the following form:
+
+```python
+import torch
+import torch.nn.functional as F
+
+# x and y contain input tokens and shifted target tokens.
+# Both batches must be on the same device as the model parameters.
+model.forward(x)
+logits = model.logits
+vocab_size = logits.shape[-1]
+
+loss = F.cross_entropy(logits.reshape(-1, vocab_size), y.reshape(-1))
+
+probs = torch.softmax(logits, dim=-1)
+dvalues = (probs - F.one_hot(y, num_classes=vocab_size).to(probs.dtype)) / y.numel()
+
+model.backward(dvalues)
+model.optimize()
+```
+
+PyTorch computes tensor operations and the reported loss, while the loss gradient and all subsequent parameter gradients are calculated explicitly. The training step does not call `loss.backward()` or a built-in optimizer.
+
+## 7. Numerical Verification
 
 Individual convolutional and pooling operations were compared against equivalent PyTorch operations to verify correctness.
 
@@ -409,7 +530,9 @@ Verification experiments included:
 
 The convolution implementation was also improved from a naive nested-loop approach to a vectorized im2col implementation.
 
-## 7. Supported Components
+Transformer component verification also included forward and backward comparisons against PyTorch for self-attention, multi-head attention, learned positional embeddings, LayerNorm and feed-forward networks, together with checks of causal masking and masked gradients.
+
+## 8. Supported Components
 
 | Component | Status |
 |---|---|
@@ -429,8 +552,16 @@ The convolution implementation was also improved from a naive nested-loop approa
 | He initialization | Implemented |
 | Mini-batch training | Implemented |
 | MNIST training and testing | Implemented |
+| Causal multi-head self-attention | Implemented |
+| Token and positional embeddings | Implemented |
+| Layer normalization | Implemented |
+| GELU | Implemented |
+| Pre-norm transformer blocks | Implemented |
+| GPT language model | Implemented |
+| CUDA support for GPT components | Implemented |
+| Autoregressive language modeling | Implemented |
 
-## 8. Installation and Usage
+## 9. Installation and Usage
 
 Clone the repository:
 
@@ -490,17 +621,31 @@ softmax = Activation_softmax()
 
 The layer classes can be reused to construct alternative CNN architectures.
 
-## 9. Dependencies
+### Transformer Usage
+
+The reusable transformer components are in `transformer_from_scratch.py`, and the GPT wrapper is in `miniGPT.py`. For the TinyStories experiment, the additional dependencies are:
+
+```bash
+python -m pip install datasets tokenizers
+```
+
+A CUDA-enabled PyTorch installation is required for NVIDIA GPU acceleration. The GPT components select CUDA when available and otherwise use the CPU. Input and target batches must be placed on the same device as the model parameters.
+
+The TinyStories preparation and full training scripts are not shown in the current repository file listing; the example in Section 6 describes the training interface rather than a standalone training command.
+
+## 10. Dependencies
 
 | Library | Purpose |
 |---|---|
 | NumPy | MLP implementation and numerical operations |
-| PyTorch | Tensor operations for the custom CNN |
+| PyTorch | Tensor operations for the custom CNN and GPT, including CUDA for GPT |
 | Torchvision | Dataset loading and image transformations |
 | Scikit-learn | Data preprocessing and benchmarking |
 | Matplotlib | Visualization of predictions and results |
+| Hugging Face `datasets` | TinyStories dataset preparation (experiment) |
+| Hugging Face `tokenizers` | Byte-level BPE tokenization (experiment) |
 
-## 10. Future Improvements
+## 11. Future Improvements
 
 - [x] MLP regression from scratch
 - [x] MLP classification from scratch
@@ -513,17 +658,22 @@ The layer classes can be reused to construct alternative CNN architectures.
 - [x] Complete CNN implementation
 - [x] MNIST test accuracy above 98%
 - [ ] Modular sequential model interface
-- [ ] Independent optimizer classes
-- [ ] GPU support for custom layers
+- [x] Independent Adam optimizer for the transformer
+- [x] GPU support for GPT components
 - [ ] Model saving and loading
 - [ ] Learning rate scheduling
 - [ ] Dropout and batch normalization
 - [ ] Comprehensive automated gradient tests
 - [ ] Controlled performance benchmarks
-- [ ] Attention mechanisms
-- [ ] Transformer architecture from scratch
+- [x] Causal multi-head attention
+- [x] Transformer architecture from scratch
+- [x] Configurable GPT model interface
+- [x] TinyStories language model pretraining
+- [ ] Publish standalone TinyStories preparation, training and inference scripts
+- [ ] Weight tying
+- [ ] Gradient accumulation and clipping
 
-## 11. Project Philosophy
+## 12. Project Philosophy
 
 The purpose of this repository is not to replace established deep learning frameworks, but to understand the mathematical principles and computational mechanisms that make them work.
 
@@ -544,7 +694,7 @@ Every architecture serves as an experiment in understanding deep learning at a f
 
 The initial MLP implementations were inspired by *Neural Networks from Scratch in Python* by Harrison Kinsley and Daniel Kukieła.
 
-The project subsequently expanded into independent experiments involving regression, classification, convolutional neural networks and optimization algorithms.
+The project subsequently expanded into independent experiments involving regression, classification, convolutional neural networks, transformers, language modeling and optimization algorithms.
 
 ---
 
