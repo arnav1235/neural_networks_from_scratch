@@ -1,5 +1,10 @@
 import torch
 import torch.nn as nn
+device = torch.device("cuda" if torch.cuda.is_available() else "cpu")
+print("Training device:", device)
+if device.type == "cuda":
+    print("GPU:", torch.cuda.get_device_name(device))
+import math
 class Adam:
     def __init__(self, parameters, learning_rate=0.001,b1=0.9, b2=0.999, e=1e-8):
         self.parameters=list(parameters)
@@ -26,7 +31,7 @@ class Adam:
             self.parameters[i] -= self.learning_rate*(cm/(torch.sqrt(cv)+self.e))
 class Embedding:
     def __init__(self,vocab_size,embedding_dim):
-        self.E=torch.randn(vocab_size,embedding_dim)
+        self.E=torch.randn(vocab_size,embedding_dim,device=device)
     def forward(self,tokens):
         self.tokens=tokens
         self.output=self.E[tokens]
@@ -82,10 +87,10 @@ class MultiHeadAttention:
     def __init__(self,embedding_dim,n_head):
         assert n_head > 0 and embedding_dim % n_head == 0
         head_features=embedding_dim//n_head
-        self.qw=torch.randn(embedding_dim,embedding_dim)/embedding_dim**0.5
-        self.kw=torch.randn(embedding_dim,embedding_dim)/embedding_dim**0.5
-        self.vw=torch.randn(embedding_dim,embedding_dim)/embedding_dim**0.5
-        self.ow=torch.randn(embedding_dim,embedding_dim)/embedding_dim**0.5
+        self.qw=torch.randn(embedding_dim,embedding_dim,device=device)/embedding_dim**0.5
+        self.kw=torch.randn(embedding_dim,embedding_dim,device=device)/embedding_dim**0.5
+        self.vw=torch.randn(embedding_dim,embedding_dim,device=device)/embedding_dim**0.5
+        self.ow=torch.randn(embedding_dim,embedding_dim,device=device)/embedding_dim**0.5
         self.n_head=n_head
         self.head_features=head_features
         self.softmax=Activation_softmax()
@@ -135,7 +140,7 @@ class MultiHeadAttention:
         return [self.dwq, self.dwk, self.dwv, self.dow]
 class PositionalEmbedding:
     def __init__(self,max_seq_length,embedding_dim):
-        self.p=torch.randn(max_seq_length,embedding_dim)
+        self.p=torch.randn(max_seq_length,embedding_dim,device=device)
     def forward(self,inputs):
         b,seq_length,d=inputs.shape
         assert seq_length <= self.p.shape[0]
@@ -152,8 +157,8 @@ class PositionalEmbedding:
         return [self.dp]   
 class LayerNorm:
     def __init__(self,d,epsilon=1e-5):
-        self.gamma=torch.ones(d)
-        self.beta=torch.zeros(d)
+        self.gamma=torch.ones(d,device=device)
+        self.beta=torch.zeros(d,device=device)
         self.epsilon=epsilon
         self.d=d
     def forward(self,inputs):
@@ -178,24 +183,38 @@ class relu:
     def forward(self,inputs):
         self.output=torch.maximum(inputs, torch.zeros_like(inputs))
         self.derivative=(inputs>0)
+class gelu:
+    def forward(self,inputs):
+        r=0.044715
+        u=inputs+(r*(inputs**3))
+        p=math.sqrt(2/torch.pi)
+        u*=p
+        tanh=torch.tanh(u)
+        v=1+tanh
+        self.output=(inputs/2)*v
+        dv1=p*(1+3*r*(inputs**2))
+        dv2=inputs*(1-(tanh**2))
+        dv=dv2*dv1
+        self.derivative=(v+dv)/2
+        
 class FFN:
     def __init__(self,d):
         xavier=(2/(5*d))**0.5
-        self.w1=torch.randn(d,4*d)*xavier
-        self.b1=torch.zeros(4*d)
-        self.w2=torch.randn(4*d,d)*xavier
-        self.b2=torch.zeros(d)
-        self.relu=relu()
+        self.w1=torch.randn(d,4*d,device=device)*xavier
+        self.b1=torch.zeros(4*d,device=device)
+        self.w2=torch.randn(4*d,d,device=device)*xavier
+        self.b2=torch.zeros(d,device=device)
+        self.gelu=gelu()
     def forward(self,inputs):
         self.inputs=inputs
         z1=torch.matmul(inputs,self.w1)+self.b1
-        self.relu.forward(z1)
-        self.output=torch.matmul(self.relu.output,self.w2)+self.b2
+        self.gelu.forward(z1)
+        self.output=torch.matmul(self.gelu.output,self.w2)+self.b2
     def backward(self,dvalues):
-        self.dw2=torch.sum(torch.matmul(self.relu.output.transpose(-1,-2),dvalues),dim=0)
+        self.dw2=torch.sum(torch.matmul(self.gelu.output.transpose(-1,-2),dvalues),dim=0)
         self.db2=torch.sum(dvalues,dim=(0,1))
         dinputs2=torch.matmul(dvalues,self.w2.T)
-        dvalue1=dinputs2*self.relu.derivative
+        dvalue1=dinputs2*self.gelu.derivative
         self.dw1=torch.sum(torch.matmul(self.inputs.transpose(-1,-2),dvalue1),dim=0)
         self.db1=torch.sum(dvalue1,dim=(0,1))
         self.dinputs=torch.matmul(dvalue1,self.w1.T)
@@ -232,8 +251,8 @@ class TransformerBlock:
 class VocabularyProjection:
     def __init__(self,d,vocab_size):
         xavier=(2/(d+vocab_size))**0.5
-        self.weights=torch.randn(d,vocab_size)*xavier
-        self.biases=torch.zeros(vocab_size)
+        self.weights=torch.randn(d,vocab_size,device=device)*xavier
+        self.biases=torch.zeros(vocab_size,device=device)
     def forward(self,inputs):
         self.inputs=inputs
         self.output=torch.matmul(inputs,self.weights)+self.biases
